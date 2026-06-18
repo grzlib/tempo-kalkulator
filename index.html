@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Tempo">
+<meta name="theme-color" content="#ffffff">
+<title>Tempo → km/h</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f5f5f7;
+    --card: #ffffff;
+    --text: #1c1c1e;
+    --muted: #6e6e73;
+    --border: rgba(0,0,0,0.12);
+    --accent: #2c7a4b;
+    --accent-light: #e8f5ee;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1e;
+      --card: #2c2c2e;
+      --text: #f2f2f7;
+      --muted: #8e8e93;
+      --border: rgba(255,255,255,0.12);
+      --accent: #34c77a;
+      --accent-light: #1a3329;
+    }
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top, 16px) 16px env(safe-area-inset-bottom, 16px);
+  }
+  h1 {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 20px 0 4px;
+    letter-spacing: -0.3px;
+  }
+  .sub {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .label {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .presets {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .preset-btn {
+    font-size: 15px;
+    font-weight: 500;
+    padding: 7px 14px;
+    border-radius: 99px;
+    border: 1.5px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.1s, border-color 0.1s;
+  }
+  .preset-btn.active {
+    background: var(--accent-light);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .tempo-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 0;
+  }
+  .time-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+  }
+  .time-label {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .time-input {
+    width: 100%;
+    font-size: 48px;
+    font-weight: 700;
+    text-align: center;
+    background: var(--bg);
+    border: none;
+    border-radius: 12px;
+    color: var(--text);
+    padding: 12px 8px;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .colon {
+    font-size: 48px;
+    font-weight: 700;
+    color: var(--muted);
+    padding-bottom: 20px;
+  }
+  .result-main {
+    text-align: center;
+    padding: 8px 0 4px;
+  }
+  .result-number {
+    font-size: 64px;
+    font-weight: 700;
+    letter-spacing: -2px;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .result-unit {
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .mini {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .mini-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .mini-val {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+  }
+  .mini-unit {
+    font-size: 12px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+
+<h1>🏃 Tempo → Prędkość</h1>
+<p class="sub">Przelicznik min/km na km/h</p>
+
+<div class="card">
+  <div class="label">Szybkie tempo</div>
+  <div class="presets" id="presets">
+    <button class="preset-btn" data-m="4" data-s="0">4:00</button>
+    <button class="preset-btn" data-m="4" data-s="30">4:30</button>
+    <button class="preset-btn" data-m="5" data-s="0">5:00</button>
+    <button class="preset-btn" data-m="5" data-s="30">5:30</button>
+    <button class="preset-btn" data-m="6" data-s="0">6:00</button>
+    <button class="preset-btn" data-m="7" data-s="0">7:00</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="label">Tempo [min : sek / km]</div>
+  <div class="tempo-row">
+    <div class="time-wrap">
+      <input class="time-input" type="number" id="mins" min="1" max="59" value="5" inputmode="numeric">
+      <span class="time-label">minuty</span>
+    </div>
+    <div class="colon">:</div>
+    <div class="time-wrap">
+      <input class="time-input" type="number" id="secs" min="0" max="59" value="0" inputmode="numeric">
+      <span class="time-label">sekundy</span>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="label">Prędkość</div>
+  <div class="result-main">
+    <div class="result-number" id="kmh">12.00</div>
+    <div class="result-unit">km/h</div>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="mini">
+    <div class="mini-label">5 km</div>
+    <div class="mini-val" id="t5k">25:00</div>
+  </div>
+  <div class="mini">
+    <div class="mini-label">10 km</div>
+    <div class="mini-val" id="t10k">50:00</div>
+  </div>
+  <div class="mini">
+    <div class="mini-label">Półmaraton</div>
+    <div class="mini-val" id="thalf">1:45:33</div>
+  </div>
+  <div class="mini">
+    <div class="mini-label">Maraton</div>
+    <div class="mini-val" id="tmar">3:31:06</div>
+  </div>
+  <div class="mini">
+    <div class="mini-label">Tempo (min/mi)</div>
+    <div class="mini-val" id="minmi">8:03 <span class="mini-unit">min/mi</span></div>
+  </div>
+  <div class="mini">
+    <div class="mini-label">mph</div>
+    <div class="mini-val" id="mph">7.46 <span class="mini-unit">mph</span></div>
+  </div>
+</div>
+
+<script>
+function fmt(totalSecs) {
+  const h = Math.floor(totalSecs / 3600);
+  const m = Math.floor((totalSecs % 3600) / 60);
+  const s = Math.round(totalSecs % 60);
+  const mm = String(m).padStart(2,'0');
+  const ss = String(s).padStart(2,'0');
+  return h > 0 ? h + ':' + mm + ':' + ss : mm + ':' + ss;
+}
+
+function calc() {
+  const mins = parseInt(document.getElementById('mins').value) || 0;
+  const secs = parseInt(document.getElementById('secs').value) || 0;
+  const totalMin = mins + secs / 60;
+  if (totalMin <= 0) return;
+
+  const kmh = 60 / totalMin;
+  const mph = kmh / 1.60934;
+  const pacePerMile = 60 / mph;
+  const pmMin = Math.floor(pacePerMile);
+  const pmSec = Math.round((pacePerMile - pmMin) * 60);
+
+  document.getElementById('kmh').textContent = kmh.toFixed(2);
+  document.getElementById('mph').innerHTML = mph.toFixed(2) + ' <span class="mini-unit">mph</span>';
+  document.getElementById('minmi').innerHTML = pmMin + ':' + String(pmSec).padStart(2,'0') + ' <span class="mini-unit">min/mi</span>';
+
+  const totalSecs = totalMin * 60;
+  document.getElementById('t5k').textContent = fmt(totalSecs * 5);
+  document.getElementById('t10k').textContent = fmt(totalSecs * 10);
+  document.getElementById('thalf').textContent = fmt(totalSecs * 21.0975);
+  document.getElementById('tmar').textContent = fmt(totalSecs * 42.195);
+
+  document.querySelectorAll('.preset-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.m) === mins && parseInt(b.dataset.s) === secs);
+  });
+}
+
+document.getElementById('mins').addEventListener('input', calc);
+document.getElementById('secs').addEventListener('input', function() {
+  let v = parseInt(this.value);
+  if (v > 59) this.value = 59;
+  if (v < 0) this.value = 0;
+  calc();
+});
+
+document.querySelectorAll('.preset-btn').forEach(b => {
+  b.addEventListener('click', function() {
+    document.getElementById('mins').value = this.dataset.m;
+    document.getElementById('secs').value = this.dataset.s;
+    calc();
+  });
+});
+
+calc();
+</script>
+</body>
+</html>
